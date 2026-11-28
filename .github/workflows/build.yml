@@ -14,8 +14,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.4'
-      - run: gradle assembleDebug --no-daemon
+      - name: Build
+        run: |
+          F=$(find . -name settings.gradle -not -path './.git/*' | head -n 1)
+          if [ -z "$F" ]; then
+            echo "ERRO: settings.gradle não encontrado. Suba TODOS os arquivos do zip."
+            ls -R
+            exit 1
+          fi
+          cd "$(dirname "$F")"
+          echo "Projeto em: $(pwd)"
+          gradle assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: GnaWay0-Sensi-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
