@@ -14,18 +14,33 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.4'
+      - name: Preparar projeto
+        run: |
+          if [ -z "$(find . -name settings.gradle -not -path './.git/*' | head -n 1)" ]; then
+            Z=$(find . -iname '*.zip' -not -path './.git/*' | head -n 1)
+            if [ -z "$Z" ]; then
+              echo "ERRO: nem settings.gradle nem .zip encontrados"
+              ls -R
+              exit 1
+            fi
+            echo "Extraindo: $Z"
+            mkdir -p /tmp/proj
+            unzip -q "$Z" -d /tmp/proj
+          fi
       - name: Build
         run: |
-          F=$(find . -name settings.gradle -not -path './.git/*' | head -n 1)
+          F=$(find . /tmp/proj -name settings.gradle -not -path './.git/*' 2>/dev/null | head -n 1)
           if [ -z "$F" ]; then
-            echo "ERRO: settings.gradle não encontrado. Suba TODOS os arquivos do zip."
-            ls -R
+            echo "ERRO: settings.gradle não encontrado"
             exit 1
           fi
-          cd "$(dirname "$F")"
-          echo "Projeto em: $(pwd)"
+          D=$(dirname "$F")
+          echo "Projeto em: $D"
+          cd "$D"
           gradle assembleDebug --no-daemon --stacktrace
+          mkdir -p /tmp/out
+          cp app/build/outputs/apk/debug/*.apk /tmp/out/
       - uses: actions/upload-artifact@v4
         with:
           name: GnaWay0-Sensi-APK
-          path: '**/build/outputs/apk/debug/*.apk'
+          path: /tmp/out/*.apk
